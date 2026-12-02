@@ -1,369 +1,215 @@
-# ol-poddo
+# OL-Poddo
 
-A comprehensive learning platform designed for O-Level students to share resources, collaborate on studies, and prepare for exams.
-
-## 📋 Table of Contents
-
-- [About](#about)
-- [Features](#features)
-- [Tech Stack](#tech-stack)
-- [Project Structure](#project-structure)
-- [Getting Started](#getting-started)
-  - [Prerequisites](#prerequisites)
-  - [Backend Setup](#backend-setup)
-  - [Frontend Setup](#frontend-setup)
-- [Environment Variables](#environment-variables)
-- [Running the Application](#running-the-application)
-- [API Documentation](#api-documentation)
-- [Database Schema](#database-schema)
-- [Authentication](#authentication)
-- [Contributing](#contributing)
-- [License](#license)
-
-## 📚 About
-
-**ol-poddo** is a web platform built to support O-Level students by providing a centralized hub for:
-- Sharing and discovering study materials
-- Collaborative learning through forums
-- Document management and organization
-- Resource recommendations and ratings
-- Grade tracking and progress monitoring
-
-## ✨ Features
-
-- **User Authentication**: Secure registration and login with email verification
-- **Document Management**: Upload and organize notes, papers, and study materials
-- **Resource Sharing**: Share educational resources with the community
-- **Forum System**: Engage in discussions with peers
-- **Question Bank**: Create and answer practice questions
-- **Google Drive Integration**: Seamlessly integrate with Google Drive for document storage
-- **Theme Support**: Dark and light theme options
-- **Multi-language Support**: Internationalization ready (Language Context)
-- **Responsive Design**: Mobile-friendly interface using Tailwind CSS
-
-## 🛠️ Tech Stack
-
-### Backend
-- **Framework**: FastAPI
-- **Database**: SQLAlchemy ORM with SQL databases
-- **Authentication**: Python-Jose, Passlib, Bcrypt
-- **API Security**: CORS, Trusted Host middleware
-- **Email**: Email validation and sending
-- **Cloud Storage**: Google Drive integration
-- **Deployment**: Vercel
-
-**Key Dependencies**:
-- FastAPI 0.104.1
-- SQLAlchemy 2.0.36
-- Pydantic 2.10.0+
-- Google Auth libraries
-- Python-dotenv 1.0.0
-
-### Frontend
-- **Framework**: React 18.3.1
-- **Build Tool**: Vite 5.2.0
-- **Styling**: Tailwind CSS 3.4.1
-- **Routing**: React Router DOM 6.24.0
-- **HTTP Client**: Axios 1.13.2
-- **UI Components**: Radix UI, Lucide React
-- **Deployment**: Vercel
-
-**Key Dependencies**:
-- React 18.3.1
-- React Router DOM 6.24.0
-- Tailwind CSS 3.4.1
-- Axios
-- Embla Carousel (for slideshows)
-
-## 📁 Project Structure
-
-```
-ol-poddo/
-├── backend/
-│   ├── main.py                 # FastAPI application entry point
-│   ├── requirements.txt        # Python dependencies
-│   ├── vercel.json            # Vercel deployment config
-│   ├── api/
-│   │   └── index.py           # API routes wrapper
-│   ├── core/
-│   │   ├── config.py          # Configuration settings
-│   │   ├── database.py        # Database setup
-│   │   ├── email.py           # Email utilities
-│   │   ├── google_drive.py    # Google Drive integration
-│   │   ├── google_drive_oauth.py # OAuth configuration
-│   │   └── security.py        # Security utilities
-│   ├── models/
-│   │   ├── user.py            # User model
-│   │   ├── document.py        # Document models
-│   │   ├── forum.py           # Forum models
-│   │   ├── grade.py           # Grade models
-│   │   ├── note.py            # Note models
-│   │   ├── question.py        # Question/Answer models
-│   │   ├── resource.py        # Resource models
-│   │   └── token.py           # Token models
-│   ├── routes/
-│   │   ├── auth.py            # Authentication routes
-│   │   ├── users.py           # User management routes
-│   │   ├── documents.py       # Document routes
-│   │   ├── resources.py       # Resource routes
-│   │   ├── notes.py           # Note routes
-│   │   ├── forum.py           # Forum routes
-│   │   ├── questions.py       # Question routes
-│   │   ├── files.py           # File handling routes
-│   │   └── account.py         # Account management routes
-│   ├── schemas/
-│   │   ├── user.py            # User validation schemas
-│   │   └── document.py        # Document validation schemas
-│   └── keys/
-│       ├── drive-key.json.json # Google Drive API key
-│       └── outh-key.json       # OAuth credentials
-│
-├── frontend/
-│   ├── index.html             # HTML entry point
-│   ├── package.json           # Node.js dependencies
-│   ├── vite.config.js         # Vite configuration
-│   ├── tailwind.config.js     # Tailwind CSS config
-│   ├── postcss.config.js      # PostCSS config
-│   ├── vercel.json            # Vercel deployment config
-│   └── src/
-│       ├── main.jsx           # React entry point
-│       ├── App.jsx            # Main App component
-│       ├── index.css          # Global styles
-│       ├── components/
-│       │   ├── Header.jsx
-│       │   ├── Footer.jsx
-│       │   ├── Logo.jsx
-│       │   ├── ThemeToggle.jsx
-│       │   └── common/        # Reusable UI components
-│       │       ├── Button.jsx
-│       │       ├── Card.jsx
-│       │       ├── Accordion.jsx
-│       │       ├── Badge.jsx
-│       │       └── ...
-│       ├── context/
-│       │   ├── AuthContext.jsx    # Authentication state
-│       │   ├── LanguageContext.jsx # Language/i18n state
-│       │   └── ThemeContext.jsx    # Theme state
-│       ├── pages/
-│       │   ├── Home.jsx
-│       │   ├── LoginPage.jsx
-│       │   ├── RegisterPage.jsx
-│       │   ├── AccountPage.jsx
-│       │   ├── Documents.jsx
-│       │   ├── Resources.jsx
-│       │   ├── Paper.jsx
-│       │   └── ...
-│       ├── services/
-│       │   ├── auth.api.js        # Auth API calls
-│       │   ├── document.api.js    # Document API calls
-│       │   ├── user.api.js        # User API calls
-│       │   └── common/
-│       │       └── clients.js     # Axios client config
-│       └── utils/
-│           ├── classNames.js
-│           └── cn.js             # Tailwind class utilities
-│
-└── README.md
-```
-
-## 🚀 Getting Started
-
-### Prerequisites
-
-**Backend**:
-- Python 3.8+
-- pip (Python package manager)
-- SQLite or PostgreSQL database
-
-**Frontend**:
-- Node.js 18.x+
-- npm or yarn
-
-### Backend Setup
-
-1. **Clone the repository**:
-   ```bash
-   git clone https://github.com/kasiranaweera/ol-poddo.git
-   cd ol-poddo/backend
-   ```
-
-2. **Create a virtual environment**:
-   ```bash
-   python3 -m venv venv
-   source venv/bin/activate  # On Windows: venv\Scripts\activate
-   ```
-
-3. **Install dependencies**:
-   ```bash
-   pip install -r requirements.txt
-   ```
-
-4. **Set up environment variables** (see [Environment Variables](#environment-variables))
-
-5. **Run migrations** (if applicable):
-   ```bash
-   # Database tables are auto-created on app startup
-   ```
-
-6. **Start the backend server**:
-   ```bash
-   uvicorn main:app --reload
-   ```
-   The API will be available at `http://localhost:8000`
-   - API Documentation: `http://localhost:8000/api/docs`
-   - ReDoc: `http://localhost:8000/api/redoc`
-
-### Frontend Setup
-
-1. **Navigate to frontend directory**:
-   ```bash
-   cd ol-poddo/frontend
-   ```
-
-2. **Install dependencies**:
-   ```bash
-   npm install
-   ```
-
-3. **Set up environment variables** (see [Environment Variables](#environment-variables))
-
-4. **Start the development server**:
-   ```bash
-   npm run dev
-   ```
-   The frontend will be available at `http://localhost:5173`
-
-5. **Build for production**:
-   ```bash
-   npm run build
-   ```
-
-## 🔐 Environment Variables
-
-### Backend (`.env` in `backend/` directory)
-
-```env
-# Database
-DATABASE_URL=sqlite:///./test.db
-# or for PostgreSQL: postgresql://user:password@localhost/dbname
-
-# Security
-SECRET_KEY=your-secret-key-here
-ALGORITHM=HS256
-ACCESS_TOKEN_EXPIRE_MINUTES=30
-REFRESH_TOKEN_EXPIRE_DAYS=7
-
-# CORS
-CORS_ORIGINS=["http://localhost:3000","http://localhost:5173"]
-
-# Email
-SMTP_SERVER=smtp.gmail.com
-SMTP_PORT=587
-SMTP_EMAIL=your-email@gmail.com
-SMTP_PASSWORD=your-app-password
-
-# Google Drive & OAuth
-GOOGLE_CLIENT_ID=your-google-client-id
-GOOGLE_CLIENT_SECRET=your-google-client-secret
-GOOGLE_REDIRECT_URI=http://localhost:8000/auth/google/callback
-
-# API
-API_URL=http://localhost:8000
-```
-
-### Frontend (`.env` in `frontend/` directory)
-
-```env
-VITE_API_URL=http://localhost:8000
-VITE_GOOGLE_CLIENT_ID=your-google-client-id
-VITE_APP_NAME=ol-poddo
-```
-
-## 🏃 Running the Application
-
-### Development Mode
-
-**Terminal 1 - Backend**:
-```bash
-cd backend
-source venv/bin/activate
-uvicorn main:app --reload
-```
-
-**Terminal 2 - Frontend**:
-```bash
-cd frontend
-npm run dev
-```
-
-### Production Build
-
-**Backend**:
-```bash
-pip install -r requirements.txt
-uvicorn main:app --host 0.0.0.0 --port 8000
-```
-
-**Frontend**:
-```bash
-npm install
-npm run build
-npm run preview
-```
-
-## 📚 API Documentation
-
-The API is documented using OpenAPI (Swagger) and ReDoc. After starting the backend, visit:
-
-- **Swagger UI**: `http://localhost:8000/api/docs`
-- **ReDoc**: `http://localhost:8000/api/redoc`
-
-### Main API Endpoints
-
-- **Authentication**: `/auth/` - Login, Register, Token refresh
-- **Users**: `/users/` - User profiles and management
-- **Documents**: `/documents/` - Papers, textbooks, study notes
-- **Resources**: `/resources/` - Educational resources
-- **Notes**: `/notes/` - Study notes and materials
-- **Forum**: `/forum/` - Forum posts and comments
-- **Questions**: `/questions/` - Practice questions and answers
-- **Files**: `/files/` - File upload and download
-
-## 🗄️ Database Schema
-
-The application uses SQLAlchemy ORM with the following main models:
-
-- **User**: User accounts and profiles
-- **Document**: Papers, textbooks, and study materials
-- **Resource**: Shared educational resources with categories
-- **Note**: Study notes and materials
-- **ForumPost / ForumComment**: Forum discussions
-- **Question / Answer**: Practice question bank
-- **Grade / Subject**: Grade tracking
-- **VerificationToken / PasswordResetToken**: Token management
-
-## 🔑 Authentication
-
-The application uses JWT (JSON Web Tokens) for authentication:
-
-1. Users register with email and password
-2. Email verification is required
-3. Tokens are issued upon successful login
-4. Refresh tokens allow extended sessions
-5. OAuth integration with Google for social login
-
-## 🤝 Contributing
-
-1. Fork the repository
-2. Create your feature branch (`git checkout -b feature/AmazingFeature`)
-3. Commit your changes (`git commit -m 'Add some AmazingFeature'`)
-4. Push to the branch (`git push origin feature/AmazingFeature`)
-5. Open a Pull Request
-
-## 📝 License
-
-This project is licensed under the MIT License - see the LICENSE file for details.
+An educational resource-sharing platform for Sri Lankan G.C.E. O/L students, evolving into an **AI-powered O/L Mathematics learning and misconception detection platform** (see [SYSTEM_PLAN.md](SYSTEM_PLAN.md)).
 
 ---
 
-**Built with Kasi Ranaweera for O-Level students**
+## Table of Contents
+
+- [Overview](#overview)
+- [Tech Stack](#tech-stack)
+- [Project Structure](#project-structure)
+- [Prerequisites](#prerequisites)
+- [Setup & Running Locally](#setup--running-locally)
+- [Database Setup (Supabase PostgreSQL)](#database-setup-supabase-postgresql)
+- [Environment Variables](#environment-variables)
+- [Running Tests & Builds](#running-tests--builds)
+- [API Endpoints](#api-endpoints)
+- [Deployment Notes](#deployment-notes)
+
+---
+
+## Overview
+
+### Currently Implemented (Phase 0 Stabilized)
+- **Authentication & Accounts:** Registration with email verification, JWT access/refresh tokens with automatic 401 refresh, password reset flow (`/forgot-password` & `/reset-password`), Google OAuth2 sign-in, and account management (`/api/users/*`).
+- **Role-Based Access Control:** `student`, `teacher`, `content_manager`, and `admin` roles (`POST /api/grades` and `POST /api/subjects` restricted to `admin` / `content_manager`).
+- **Resource Library:** Browse, search, and filter Past Papers, Model Papers, Textbooks, and Study Notes by grade, subject, medium (`sinhala`, `english`, `tamil`), paper type, and exam year.
+- **Google Drive Document Storage:** Service-account Google Drive upload, preview, thumbnail, and direct download redirection (`/api/files/*`), with automatic mock fallback when Drive credentials are absent in local dev.
+- **Personal Document Management:** View and delete user-owned uploads (`/documents`) including owner-only access to private materials.
+- **UI & Accessibility Foundations:** Dark/light theme support, English/Sinhala (`en` / `si`) language toggle, and responsive Tailwind CSS + Radix UI components.
+- **Backend Community Foundations:** API routers/models for `/api/resources`, `/api/notes`, `/api/forum`, and `/api/questions` (frontend integration planned in later phases).
+
+---
+
+## Tech Stack
+
+- **Backend:** FastAPI `0.104.1`, SQLAlchemy `2.0.36`, Alembic `1.14.0`, `psycopg[binary]` `3.2.3`, Pydantic `>=2.10`, `python-jose`, `passlib[bcrypt]`, Google API Python Client
+- **Database:** Supabase-hosted PostgreSQL (used strictly as a managed PostgreSQL host; SQLite is restricted to `ENVIRONMENT=test`)
+- **Frontend:** React `18.3.1`, Vite `5.2.0`, React Router DOM `6.24.0`, Tailwind CSS `3.4.1`, Radix UI, Lucide React
+- **Testing:** `pytest` + `httpx` (backend), `vitest` + `@testing-library/react` (frontend)
+- **Hosting Config:** Vercel (`backend/vercel.json`, `frontend/vercel.json`)
+
+---
+
+## Project Structure
+
+```text
+ol-poddo/
+├── Makefile                        # Setup, migration, dev, test, and build shortcuts
+├── README.md
+├── SYSTEM_PLAN.md                  # Full product, AI/ML research, and phase roadmap
+├── docs/
+│   └── architecture/
+│       └── supabase_postgres_setup.md
+├── backend/
+│   ├── alembic.ini                 # Alembic configuration
+│   ├── main.py                     # FastAPI app factory & local entrypoint
+│   ├── requirements.txt            # Production Python dependencies
+│   ├── requirements-dev.txt        # Production + pytest/httpx test dependencies
+│   ├── vercel.json                 # Vercel Python 3.13 serverless config
+│   ├── .env.example                # Backend environment template
+│   ├── .env.production             # Production env template (placeholders only)
+│   ├── api/
+│   │   ├── index.py                # Vercel ASGI entrypoint
+│   │   └── requirements.txt
+│   ├── core/
+│   │   ├── config.py               # Env-driven settings & PostgreSQL URL normalization
+│   │   ├── database.py             # SQLAlchemy engine (NullPool/SSL support for Supabase)
+│   │   ├── email.py                # SMTP verification & password reset emails
+│   │   ├── google_drive.py         # Service-account Google Drive manager
+│   │   ├── google_drive_oauth.py   # Personal OAuth2 Drive helper
+│   │   ├── logging.py              # Structured logging with request IDs
+│   │   ├── rate_limit.py           # In-memory rate limiter for auth & uploads
+│   │   └── security.py             # Bcrypt, JWT, optional auth & role guards
+│   ├── migrations/                 # Alembic migration scripts (0001, 0002, ...)
+│   ├── models/                     # SQLAlchemy ORM models
+│   ├── schemas/                    # Pydantic v2 validation schemas
+│   ├── services/                   # Domain services (document validation/serialization)
+│   ├── routes/                     # FastAPI routers (auth, users, documents, files, community)
+│   └── tests/                      # Backend pytest suite
+└── frontend/
+    ├── package.json
+    ├── vite.config.js
+    ├── vercel.json                 # SPA rewrite & Vite build settings
+    ├── .env.example                # Frontend environment template
+    └── src/
+        ├── App.jsx
+        ├── context/                # AuthContext, ThemeContext, LanguageContext
+        ├── features/papers/        # DocumentCard & paper constants
+        ├── services/               # fetch clients (auto 401 refresh), auth/document/user APIs
+        ├── components/             # Header, Footer, Logo, common UI components
+        ├── pages/                  # Home, About, Resources, Paper, Donate, Documents, Auth pages
+        └── tests/                  # Vitest + React Testing Library tests
+```
+
+---
+
+## Prerequisites
+
+- **Python:** 3.12+ (recommended)
+- **Node.js:** 18+ (tested with Node 24)
+- **PostgreSQL:** A Supabase project (used purely as managed PostgreSQL; see below)
+
+---
+
+## Setup & Running Locally
+
+### Option A: Using `Makefile` (Recommended)
+
+1. **Install backend & frontend dependencies:**
+   ```bash
+   make setup
+   ```
+2. **Configure environment files:**
+   - Copy `backend/.env.example` to `backend/.env` and set your Supabase PostgreSQL `DATABASE_URL`, `MIGRATION_DATABASE_URL`, `SECRET_KEY`, and Google credentials.
+   - Copy `frontend/.env.example` to `frontend/.env`.
+3. **Run database migrations:**
+   ```bash
+   make migrate
+   ```
+4. **Start the development servers (in two terminals):**
+   ```bash
+   make dev-backend    # http://localhost:8000 (Swagger: /api/docs)
+   make dev-frontend   # http://localhost:5173
+   ```
+
+### Option B: Manual Steps
+
+**Backend:**
+```bash
+python3 -m venv backend/.venv
+backend/.venv/bin/pip install -r backend/requirements-dev.txt
+cp backend/.env.example backend/.env   # edit with your Supabase & app values
+cd backend && .venv/bin/alembic upgrade head
+cd .. && backend/.venv/bin/uvicorn backend.main:app --reload --host 0.0.0.0 --port 8000
+```
+
+**Frontend:**
+```bash
+cd frontend
+npm install
+cp .env.example .env
+npm run dev
+```
+
+---
+
+## Database Setup (Supabase PostgreSQL)
+
+OL-Poddo uses Supabase **strictly as a managed PostgreSQL host** (Supabase Auth, Storage, Realtime, and `supabase-js` are not used). SQLite is disabled outside `ENVIRONMENT=test`.
+
+1. In Supabase **Connect → Connection string (Type: `URI`)**:
+   - Copy **Transaction pooler** (port `6543`) for `DATABASE_URL` (runtime).
+   - Copy **Session pooler** (port `5432`) for `MIGRATION_DATABASE_URL` (Alembic migrations).
+   - Percent-encode any special characters in the database password (`!` → `%21`, `@` → `%40`, `#` → `%23`).
+2. Run migrations:
+   ```bash
+   cd backend
+   MIGRATION_DATABASE_URL='postgresql://postgres.<project-ref>:<encoded-password>@<pooler-host>:5432/postgres?sslmode=require' \
+     .venv/bin/alembic upgrade head
+   ```
+3. Disable the Supabase Data API or run the Row Level Security (RLS) lockdown script documented in [docs/architecture/supabase_postgres_setup.md](docs/architecture/supabase_postgres_setup.md).
+
+---
+
+## Environment Variables
+
+- **Backend:** See [backend/.env.example](backend/.env.example) and [backend/.env.production](backend/.env.production).
+  - Required for runtime: `ENVIRONMENT`, `DATABASE_URL`, `SECRET_KEY`.
+  - Required for Alembic: `MIGRATION_DATABASE_URL` (Session Pooler `:5432` or Direct connection).
+  - Required on Vercel serverless for Drive uploads: `GOOGLE_SERVICE_ACCOUNT_INFO` (inline JSON or base64), plus `USE_NULL_POOL=true`.
+- **Frontend:** See [frontend/.env.example](frontend/.env.example).
+  - `VITE_API_URL` (development, e.g. `http://localhost:8000/api`)
+  - `VITE_API_URL_PROD` (production build, e.g. `https://ol-poddo-backend.vercel.app/api`)
+
+> **Important:** Never commit real secrets (`.env`, `backend/keys/*.json`, `backend/*.db`) to version control.
+
+---
+
+## Running Tests & Builds
+
+```bash
+make test            # Run all backend and frontend tests
+make test-backend    # backend/.venv/bin/pytest backend/tests -v
+make test-frontend   # cd frontend && npm test
+make build           # Build frontend production bundle (frontend/dist/)
+```
+
+---
+
+## API Endpoints
+
+Interactive OpenAPI docs are available at `http://localhost:8000/api/docs` and `http://localhost:8000/api/redoc`.
+
+- **Health & Status:** `GET /api/health`, `GET /api/status`
+- **Auth (`/api/auth`):** `/register`, `/verify-email`, `/login`, `/refresh`, `/logout`, `/forgot-password`, `/reset-password`, `/me`, `/google/auth-url`, `/google/callback`
+- **Users (`/api/users`):** `GET /profile`, `PUT /profile`, `GET /profile/{username}`, `POST /change-password`, `POST /deactivate`, `DELETE ""`
+- **Taxonomy (`/api`):** `GET /grades`, `GET /grades/{grade_id}`, `GET /grades/{grade_id}/subjects`, `POST /grades`, `POST /subjects` *(admin / content_manager)*
+- **Documents (`/api`):**
+  - Papers: `POST /papers/upload`, `GET /papers`, `GET /papers/my`, `GET /papers/{paper_id}`, `DELETE /papers/{paper_id}`
+  - Textbooks: `POST /textbooks/upload`, `GET /textbooks`, `GET /textbooks/my`, `GET /textbooks/{textbook_id}`, `DELETE /textbooks/{textbook_id}`
+  - Study Notes: `POST /study-notes/upload`, `GET /study-notes`, `GET /study-notes/my`, `GET /study-notes/{note_id}`, `DELETE /study-notes/{note_id}`
+- **Drive Files (`/api/files`):** `GET /download/{file_id}`, `GET /preview/{file_id}`, `GET /thumbnail/{file_id}`, `GET /info/{file_id}`
+- **Community (Backend API):** `/api/resources`, `/api/notes`, `/api/forum`, `/api/questions`
+
+---
+
+## Deployment Notes
+
+- **Backend (Vercel):** Configured via [backend/vercel.json](backend/vercel.json) (`backend/api/index.py`). Set `ENVIRONMENT=production`, `DATABASE_URL` (`:6543` Transaction Pooler), `USE_NULL_POOL=true`, `SECRET_KEY`, `FRONTEND_URL`, `CORS_ORIGINS`, `ALLOWED_HOSTS`, and `GOOGLE_SERVICE_ACCOUNT_INFO` in Vercel Environment Variables.
+- **Frontend (Vercel):** Configured via [frontend/vercel.json](frontend/vercel.json) with SPA fallback rewrites (`/(.*) -> /index.html`). Set `VITE_API_URL_PROD` to your deployed backend `/api` URL.
+
+---
+
+**Built by Kasi Ranaweera for Sri Lankan O-Level students.**

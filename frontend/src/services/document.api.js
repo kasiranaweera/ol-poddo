@@ -1,297 +1,127 @@
 /**
  * Document/Resource API Service
- * Handles Papers, Textbooks, and Study Notes with Google Drive integration
+ * Handles Grades, Subjects, Papers, Textbooks, and Study Notes
  */
-import { privateClient, publicClient } from './common/clients'
+import { API_BASE_URL, privateClient, publicClient } from './common/clients'
+
+const getReaderClient = () => (privateClient.isAuthenticated() ? privateClient : publicClient)
+
+const buildListParams = ({ gradeId, subjectId, paperType, medium, examYear, q, skip = 0, limit = 20 }) => {
+  const params = new URLSearchParams()
+  if (gradeId) params.append('grade_id', gradeId)
+  if (subjectId) params.append('subject_id', subjectId)
+  if (paperType) params.append('paper_type', paperType)
+  if (medium) params.append('medium', medium)
+  if (examYear) params.append('exam_year', examYear)
+  if (q && q.trim()) params.append('q', q.trim())
+  params.append('skip', skip)
+  params.append('limit', limit)
+  return params.toString()
+}
+
+export const getBackendOrigin = () => API_BASE_URL.replace(/\/api\/?$/, '')
+
+export const resolveDocumentFileUrl = (doc, kind = 'download') => {
+  if (!doc) return null
+  const rel = kind === 'preview' ? doc.preview_url : doc.download_url
+  if (rel) {
+    return rel.startsWith('http') ? rel : `${getBackendOrigin()}${rel}`
+  }
+  return doc.google_drive_url || null
+}
 
 // Grade and Subject endpoints
 export const gradeAPI = {
-  /**
-   * Get all grades
-   */
-  getAll: async () => {
-    try {
-      const response = await publicClient.get('/grades')
-      return response
-    } catch (error) {
-      throw error
-    }
-  },
-
-  /**
-   * Get subjects for a specific grade
-   */
-  getSubjects: async (gradeId) => {
-    try {
-      const response = await publicClient.get(`/grades/${gradeId}/subjects`)
-      return response
-    } catch (error) {
-      throw error
-    }
-  },
-
-  /**
-   * Create a new grade
-   */
-  create: async (gradeData) => {
-    try {
-      const response = await publicClient.post('/grades', gradeData)
-      return response
-    } catch (error) {
-      throw error
-    }
-  },
-
-  /**
-   * Create a new subject for a grade
-   */
-  createSubject: async (subjectData) => {
-    try {
-      const response = await publicClient.post('/subjects', subjectData)
-      return response
-    } catch (error) {
-      throw error
-    }
-  },
+  getAll: () => publicClient.get('/grades'),
+  getSubjects: (gradeId) => publicClient.get(`/grades/${gradeId}/subjects`),
+  create: (gradeData) => privateClient.post('/grades', gradeData),
+  createSubject: (subjectData) => privateClient.post('/subjects', subjectData),
 }
 
 // Paper endpoints
 export const paperAPI = {
-  /**
-   * Upload a new paper
-   */
-  upload: async (formData) => {
-    try {
-      const response = await privateClient.post('/papers/upload', formData)
-      return response
-    } catch (error) {
-      throw error
-    }
+  upload: (formData) => privateClient.post('/papers/upload', formData),
+
+  getAll: (
+    gradeId = null,
+    subjectId = null,
+    paperType = null,
+    skip = 0,
+    limit = 20,
+    medium = null,
+    examYear = null,
+    q = null
+  ) => {
+    const qs = buildListParams({ gradeId, subjectId, paperType, medium, examYear, q, skip, limit })
+    return publicClient.get(`/papers?${qs}`)
   },
 
-  /**
-   * Get all papers with optional filtering
-   */
-  getAll: async (gradeId = null, subjectId = null, paperType = null, skip = 0, limit = 20) => {
-    try {
-      const params = new URLSearchParams()
-      if (gradeId) params.append('grade_id', gradeId)
-      if (subjectId) params.append('subject_id', subjectId)
-      if (paperType) params.append('paper_type', paperType)
-      params.append('skip', skip)
-      params.append('limit', limit)
+  getById: (id) => getReaderClient().get(`/papers/${id}`),
+  delete: (id) => privateClient.delete(`/papers/${id}`),
+  getUserPapers: (skip = 0, limit = 20) =>
+    privateClient.get(`/papers/my?skip=${skip}&limit=${limit}`),
 
-      const endpoint = `/papers?${params.toString()}`
-      const response = await publicClient.get(endpoint)
-      return response
-    } catch (error) {
-      throw error
-    }
-  },
-
-  /**
-   * Get single paper by ID
-   */
-  getById: async (id) => {
-    try {
-      const response = await publicClient.get(`/papers/${id}`)
-      return response
-    } catch (error) {
-      throw error
-    }
-  },
-
-  /**
-   * Delete paper
-   */
-  delete: async (id) => {
-    try {
-      const response = await privateClient.delete(`/papers/${id}`)
-      return response
-    } catch (error) {
-      throw error
-    }
-  },
-
-  /**
-   * Get user's papers (uploaded by current user)
-   */
-  getUserPapers: async (skip = 0, limit = 20) => {
-    try {
-      const params = new URLSearchParams()
-      params.append('skip', skip)
-      params.append('limit', limit)
-
-      const endpoint = `/papers/my?${params.toString()}`
-      const response = await privateClient.get(endpoint)
-      return response
-    } catch (error) {
-      throw error
-    }
-  },
-
-  /**
-   * Get paper types
-   */
-  getTypes: () => {
-    return [
-      { value: 'past_paper', label: 'Past Paper' },
-      { value: 'provisional_paper', label: 'Provisional Paper' },
-      { value: 'school_paper', label: 'School Paper' },
-      { value: 'model_paper', label: 'Model Paper' },
-      { value: 'other', label: 'Other' },
-    ]
-  },
+  getTypes: () => [
+    { value: 'past_paper', label: 'Past Paper' },
+    { value: 'provisional_paper', label: 'Provisional Paper' },
+    { value: 'school_paper', label: 'School Paper' },
+    { value: 'model_paper', label: 'Model Paper' },
+    { value: 'other', label: 'Other' },
+  ],
 }
 
 // Textbook endpoints
 export const textbookAPI = {
-  /**
-   * Upload a new textbook
-   */
-  upload: async (formData) => {
-    try {
-      const response = await privateClient.post('/textbooks/upload', formData)
-      return response
-    } catch (error) {
-      throw error
-    }
+  upload: (formData) => privateClient.post('/textbooks/upload', formData),
+
+  getAll: (
+    gradeId = null,
+    subjectId = null,
+    skip = 0,
+    limit = 20,
+    medium = null,
+    q = null
+  ) => {
+    const qs = buildListParams({ gradeId, subjectId, medium, q, skip, limit })
+    return publicClient.get(`/textbooks?${qs}`)
   },
 
-  /**
-   * Get all textbooks with optional filtering
-   */
-  getAll: async (gradeId = null, subjectId = null, skip = 0, limit = 20) => {
-    try {
-      const params = new URLSearchParams()
-      if (gradeId) params.append('grade_id', gradeId)
-      if (subjectId) params.append('subject_id', subjectId)
-      params.append('skip', skip)
-      params.append('limit', limit)
-
-      const endpoint = `/textbooks?${params.toString()}`
-      const response = await publicClient.get(endpoint)
-      return response
-    } catch (error) {
-      throw error
-    }
-  },
-
-  /**
-   * Get single textbook by ID
-   */
-  getById: async (id) => {
-    try {
-      const response = await publicClient.get(`/textbooks/${id}`)
-      return response
-    } catch (error) {
-      throw error
-    }
-  },
-
-  /**
-   * Delete textbook
-   */
-  delete: async (id) => {
-    try {
-      const response = await privateClient.delete(`/textbooks/${id}`)
-      return response
-    } catch (error) {
-      throw error
-    }
-  },
-
-  /**
-   * Get user's textbooks (uploaded by current user)
-   */
-  getUserTextbooks: async (skip = 0, limit = 20) => {
-    try {
-      const params = new URLSearchParams()
-      params.append('skip', skip)
-      params.append('limit', limit)
-
-      const endpoint = `/textbooks/my?${params.toString()}`
-      const response = await privateClient.get(endpoint)
-      return response
-    } catch (error) {
-      throw error
-    }
-  },
+  getById: (id) => getReaderClient().get(`/textbooks/${id}`),
+  delete: (id) => privateClient.delete(`/textbooks/${id}`),
+  getUserTextbooks: (skip = 0, limit = 20) =>
+    privateClient.get(`/textbooks/my?skip=${skip}&limit=${limit}`),
 }
 
 // Study Notes endpoints
 export const studyNoteAPI = {
-  /**
-   * Upload new study notes
-   */
-  upload: async (formData) => {
-    try {
-      const response = await privateClient.post('/study-notes/upload', formData)
-      return response
-    } catch (error) {
-      throw error
-    }
+  upload: (formData) => privateClient.post('/study-notes/upload', formData),
+
+  getAll: (
+    gradeId = null,
+    subjectId = null,
+    skip = 0,
+    limit = 20,
+    medium = null,
+    q = null
+  ) => {
+    const qs = buildListParams({ gradeId, subjectId, medium, q, skip, limit })
+    return publicClient.get(`/study-notes?${qs}`)
   },
 
-  /**
-   * Get all study notes with optional filtering
-   */
-  getAll: async (gradeId = null, subjectId = null, skip = 0, limit = 20) => {
-    try {
-      const params = new URLSearchParams()
-      if (gradeId) params.append('grade_id', gradeId)
-      if (subjectId) params.append('subject_id', subjectId)
-      params.append('skip', skip)
-      params.append('limit', limit)
+  getById: (id) => getReaderClient().get(`/study-notes/${id}`),
+  delete: (id) => privateClient.delete(`/study-notes/${id}`),
+  getUserStudyNotes: (skip = 0, limit = 20) =>
+    privateClient.get(`/study-notes/my?skip=${skip}&limit=${limit}`),
+}
 
-      const endpoint = `/study-notes?${params.toString()}`
-      const response = await publicClient.get(endpoint)
-      return response
-    } catch (error) {
-      throw error
-    }
-  },
-
-  /**
-   * Get single study note by ID
-   */
-  getById: async (id) => {
-    try {
-      const response = await publicClient.get(`/study-notes/${id}`)
-      return response
-    } catch (error) {
-      throw error
-    }
-  },
-
-  /**
-   * Delete study notes
-   */
-  delete: async (id) => {
-    try {
-      const response = await privateClient.delete(`/study-notes/${id}`)
-      return response
-    } catch (error) {
-      throw error
-    }
-  },
-
-  /**
-   * Get user's study notes (uploaded by current user)
-   */
-  getUserStudyNotes: async (skip = 0, limit = 20) => {
-    try {
-      const params = new URLSearchParams()
-      params.append('skip', skip)
-      params.append('limit', limit)
-
-      const endpoint = `/study-notes/my?${params.toString()}`
-      const response = await privateClient.get(endpoint)
-      return response
-    } catch (error) {
-      throw error
-    }
-  },
+export const getDocumentByTypeAndId = (type, id) => {
+  if (type === 'textbook' || type === 'textbooks') {
+    return textbookAPI.getById(id)
+  }
+  if (type === 'note' || type === 'notes' || type === 'study-note') {
+    return studyNoteAPI.getById(id)
+  }
+  return paperAPI.getById(id)
 }
 
 export default { gradeAPI, paperAPI, textbookAPI, studyNoteAPI }

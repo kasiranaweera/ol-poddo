@@ -1,383 +1,234 @@
-import React, { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
-import { Button } from "../components/common/Button";
-import {
-  SlidersHorizontal,
-  X,
-  Search as SearchIcon,
-  LayoutGrid,
-  LayoutList,
-  View,
-  ExternalLink,
-  Download,
-} from "lucide-react";
-import {
-  gradeAPI,
-  paperAPI,
-  textbookAPI,
-  studyNoteAPI,
-} from "../services/document.api";
+import React, { useState, useEffect } from 'react'
+import { useSearchParams } from 'react-router-dom'
+import { Button } from '../components/common/Button'
+import { SlidersHorizontal, X, Search as SearchIcon, LayoutGrid, LayoutList } from 'lucide-react'
+import { gradeAPI, paperAPI, textbookAPI, studyNoteAPI } from '../services/document.api'
+import { DocumentCard } from '../features/papers/DocumentCard'
+import { MEDIUM_OPTIONS, PAPER_TYPES } from '../features/papers/constants'
 
 export const Resources = () => {
-  const navigate = useNavigate();
-  const [activeTab, setActiveTab] = useState("papers");
-  const [activeView, setActiveView] = useState("list"); // list or filter
-  const [grades, setGrades] = useState([]);
-  const [subjects, setSubjects] = useState([]);
-  const [papers, setPapers] = useState([]);
-  const [textbooks, setTextbooks] = useState([]);
-  const [notes, setNotes] = useState([]);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState(null);
-  const [searchQuery, setSearchQuery] = useState("");
+  const [searchParams] = useSearchParams()
+  const initialTab = searchParams.get('tab') || 'papers'
+  const initialSubjectName = searchParams.get('subject') || ''
 
-  // Filter states
-  const [selectedGrade, setSelectedGrade] = useState("");
-  const [selectedSubject, setSelectedSubject] = useState("");
-  const [selectedPaperType, setSelectedPaperType] = useState("");
+  const [activeTab, setActiveTab] = useState(
+    ['papers', 'textbooks', 'notes'].includes(initialTab) ? initialTab : 'papers'
+  )
+  const [showFilters, setShowFilters] = useState(false)
+  const [viewMode, setViewMode] = useState('grid')
+  const [grades, setGrades] = useState([])
+  const [subjects, setSubjects] = useState([])
+  const [papers, setPapers] = useState([])
+  const [textbooks, setTextbooks] = useState([])
+  const [notes, setNotes] = useState([])
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState(null)
+  const [searchQuery, setSearchQuery] = useState(initialSubjectName)
 
-  // Load grades on mount
+  const [selectedGrade, setSelectedGrade] = useState('')
+  const [selectedSubject, setSelectedSubject] = useState('')
+  const [selectedPaperType, setSelectedPaperType] = useState('')
+  const [selectedMedium, setSelectedMedium] = useState('')
+  const [selectedYear, setSelectedYear] = useState('')
+
   useEffect(() => {
-    loadGrades();
-  }, []);
+    loadGrades()
+  }, [])
 
-  // Load data when tab or filters change
-  useEffect(() => {
-    if (activeTab === "papers") {
-      loadPapers();
-    } else if (activeTab === "textbooks") {
-      loadTextbooks();
-    } else {
-      loadNotes();
-    }
-  }, [activeTab, selectedGrade, selectedSubject, selectedPaperType]);
-
-  // Load subjects when grade changes
   useEffect(() => {
     if (selectedGrade) {
-      loadSubjects(selectedGrade);
+      loadSubjects(selectedGrade)
     } else {
-      setSubjects([]);
+      setSubjects([])
+      setSelectedSubject('')
     }
-  }, [selectedGrade]);
+  }, [selectedGrade])
+
+  useEffect(() => {
+    if (activeTab === 'papers') {
+      loadPapers()
+    } else if (activeTab === 'textbooks') {
+      loadTextbooks()
+    } else {
+      loadNotes()
+    }
+  }, [activeTab, selectedGrade, selectedSubject, selectedPaperType, selectedMedium, selectedYear])
 
   const loadGrades = async () => {
     try {
-      const response = await gradeAPI.getAll();
-      setGrades(response || []);
+      setGrades((await gradeAPI.getAll()) || [])
     } catch (err) {
-      setError("Failed to load grades");
-      console.error(err);
+      setError(err.message || 'Failed to load grades')
     }
-  };
+  }
 
   const loadSubjects = async (gradeId) => {
     try {
-      const response = await gradeAPI.getSubjects(gradeId);
-      setSubjects(response || []);
+      setSubjects((await gradeAPI.getSubjects(gradeId)) || [])
     } catch (err) {
-      console.error(err);
+      setError(err.message || 'Failed to load subjects')
     }
-  };
+  }
 
   const loadPapers = async () => {
-    setLoading(true);
+    setLoading(true)
+    setError(null)
     try {
       const response = await paperAPI.getAll(
         selectedGrade || null,
         selectedSubject || null,
-        selectedPaperType || null
-      );
-      setPapers(response || []);
+        selectedPaperType || null,
+        0,
+        50,
+        selectedMedium || null,
+        selectedYear || null
+      )
+      setPapers(response || [])
     } catch (err) {
-      setError("Failed to load papers");
-      console.error(err);
+      setError(err.message || 'Failed to load papers')
     } finally {
-      setLoading(false);
+      setLoading(false)
     }
-  };
+  }
 
   const loadTextbooks = async () => {
-    setLoading(true);
+    setLoading(true)
+    setError(null)
     try {
       const response = await textbookAPI.getAll(
         selectedGrade || null,
-        selectedSubject || null
-      );
-      setTextbooks(response || []);
+        selectedSubject || null,
+        0,
+        50,
+        selectedMedium || null
+      )
+      setTextbooks(response || [])
     } catch (err) {
-      setError("Failed to load textbooks");
-      console.error(err);
+      setError(err.message || 'Failed to load textbooks')
     } finally {
-      setLoading(false);
+      setLoading(false)
     }
-  };
+  }
 
   const loadNotes = async () => {
-    setLoading(true);
+    setLoading(true)
+    setError(null)
     try {
       const response = await studyNoteAPI.getAll(
         selectedGrade || null,
-        selectedSubject || null
-      );
-      setNotes(response || []);
+        selectedSubject || null,
+        0,
+        50,
+        selectedMedium || null
+      )
+      setNotes(response || [])
     } catch (err) {
-      setError("Failed to load notes");
-      console.error(err);
+      setError(err.message || 'Failed to load notes')
     } finally {
-      setLoading(false);
+      setLoading(false)
     }
-  };
+  }
 
   const clearFilters = () => {
-    setSelectedGrade("");
-    setSelectedSubject("");
-    setSelectedPaperType("");
-  };
-
-  const getGradeName = () => {
-    if (!selectedGrade) return "";
-    const grade = grades.find((g) => String(g.id) === String(selectedGrade));
-    return grade?.name || selectedGrade;
-  };
-
-  const getSubjectName = () => {
-    if (!selectedSubject) return "";
-    const subject = subjects.find(
-      (s) => String(s.id) === String(selectedSubject)
-    );
-    return subject?.name || selectedSubject;
-  };
-
-  const getPaperTypeName = () => {
-    if (!selectedPaperType) return "";
-    const type = paperTypes.find((t) => t.value === selectedPaperType);
-    return type?.label || selectedPaperType;
-  };
+    setSelectedGrade('')
+    setSelectedSubject('')
+    setSelectedPaperType('')
+    setSelectedMedium('')
+    setSelectedYear('')
+  }
 
   const filterDocuments = (documents) => {
-    if (!searchQuery.trim()) {
-      return documents;
-    }
-
-    const query = searchQuery.toLowerCase();
+    if (!searchQuery.trim()) return documents
+    const query = searchQuery.toLowerCase()
     return documents.filter(
       (doc) =>
         doc.title.toLowerCase().includes(query) ||
-        (doc.description && doc.description.toLowerCase().includes(query))
-    );
-  };
+        (doc.description && doc.description.toLowerCase().includes(query)) ||
+        (doc.subject_name && doc.subject_name.toLowerCase().includes(query))
+    )
+  }
 
-  const openGoogleDriveLink = (url) => {
-    if (url) {
-      window.open(url, "_blank", "noopener,noreferrer");
-    }
-  };
+  const currentItems =
+    activeTab === 'papers'
+      ? filterDocuments(papers)
+      : activeTab === 'textbooks'
+      ? filterDocuments(textbooks)
+      : filterDocuments(notes)
 
-  const handleDownload = (url) => {
-    if (url) {
-      window.open(url, "_blank", "noopener,noreferrer");
-    }
-  };
-
-  const paperTypes = [
-    { value: "past_paper", label: "📜 Past Papers" },
-    { value: "provisional_paper", label: "📋 Provisional Papers" },
-    { value: "school_paper", label: "🏫 School Papers" },
-    { value: "model_paper", label: "⭐ Model Papers" },
-    { value: "other", label: "📄 Other" },
-  ];
-
-  // Subject color mapping
-  const subjectColorMap = {
-    "Mathematics": "bg-red-50",
-    "English": "bg-purple-50",
-    "Science": "bg-green-50",
-    "History": "bg-stone-300",
-    "Geography": "bg-teal-300",
-    "Sinhala": "bg-rose-300",
-    "Tamil": "bg-orange-300",
-  };
-
-  const getSubjectColor = (subjectId) => {
-    if (!subjectId) return "bg-gray-50";
-    const subject = subjects.find((s) => String(s.id) === String(subjectId));
-    const subjectName = subject?.name || "";
-    return subjectColorMap[subjectName] || "bg-gray-50";
-  };
-
-  console.log({ papers, textbooks, notes });
-  console.log({ subjects, grades, paperTypes });
-
-  const DocumentCard = ({ item, type }) => (
-    <div 
-      onClick={() => navigate(`/paper/${item.id}`)}
-      className="bg-card border border-border rounded-lg p-4 hover:shadow-lg hover:border-amber-500 transition-all cursor-pointer"
-    >
-      <div className="space-y-4">
-        <div className={`border p-4 rounded-lg`}>
-          <div className="mb-4">
-            <h3 className="text-lg text-center font-semibold text-foreground line-clamp-2">
-              {item.title}
-            </h3>
-            {item.description && (
-              <p className="text-sm text-center text-muted-foreground line-clamp-2 mt-1">
-                {item.description}
-              </p>
-            )}
-          </div>
-
-          <div className="flex flex-wrap gap-2 items-center justify-center">
-            {type === "paper" && item.paper_type && (
-              <span className="px-3 py-1 bg-amber-100 dark:bg-amber-900/30 text-amber-800 dark:text-amber-200 rounded-full text-xs font-medium">
-                {paperTypes.find((pt) => pt.value === item.paper_type)?.label}
-              </span>
-            )}
-            {item.exam_year && (
-              <span className="px-3 py-1 bg-blue-100 dark:bg-blue-900/30 text-blue-800 dark:text-blue-200 rounded-full text-xs font-medium">
-                {item.exam_year}
-              </span>
-            )}
-            {item.part && (
-              <span className="px-3 py-1 bg-purple-100 dark:bg-purple-900/30 text-purple-800 dark:text-purple-200 rounded-full text-xs font-medium">
-                {item.part}
-              </span>
-            )}
-            {item.lesson && (
-              <span className="px-3 py-1 bg-green-100 dark:bg-green-900/30 text-green-800 dark:text-green-200 rounded-full text-xs font-medium">
-                {item.lesson}
-              </span>
-            )}
-          </div>
-        </div>
-
-        <div className="flex items-center justify-between pt-4 border-t border-border">
-          <div className="text-xs text-muted-foreground">
-            {new Date(item.created_at).toLocaleDateString()}
-          </div>
-          <div className="gap-1 flex">
-          <Button
-          variant="outline"
-          size="sm"
-            onClick={(e) => {
-              e.stopPropagation();
-              handleDownload(item.google_drive_url);
-            }}
-            className=" text-sm border text-muted-foreground rounded-lg"
-          >
-           <Download />
-          </Button>
-          <Button
-          variant="outline"
-          size="sm"
-            onClick={(e) => {
-              e.stopPropagation();
-              openGoogleDriveLink(item.google_drive_url);
-            }}
-            className=" text-sm border text-muted-foreground rounded-lg"
-          >
-             <View />
-          </Button></div>
-        </div>
-      </div>
-    </div>
-  );
+  const hasFilters = Boolean(
+    selectedGrade || selectedSubject || selectedPaperType || selectedMedium || selectedYear
+  )
 
   return (
     <div className="min-h-screen bg-background text-foreground py-12">
       <div className="container mx-auto px-4">
-        {/* Header */}
         <div className="mb-12">
           <h1 className="text-4xl md:text-5xl font-bold mb-2">
-            Learning{" "}
-            <span className="text-amber-600 dark:text-amber-500">
-              Resources
-            </span>
+            Learning <span className="text-amber-600 dark:text-amber-500">Resources</span>
           </h1>
           <p className="text-lg text-muted-foreground">
             Access curated study materials for your grade and subjects
           </p>
         </div>
 
-        {/* Error Message */}
         {error && (
           <div className="mb-6 p-4 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg text-red-700 dark:text-red-300">
             {error}
           </div>
         )}
 
-        {/* Tab Navigation */}
-        <div className="flex gap-2 mb-2 border-b border-border overflow-x-auto">
+        <div className="flex gap-2 mb-4 border-b border-border overflow-x-auto">
           {[
-            { id: "papers", label: "Papers", icon: "", count: papers.length },
-            {
-              id: "textbooks",
-              label: "Textbooks",
-              icon: "",
-              count: textbooks.length,
-            },
-            {
-              id: "notes",
-              label: "Study Notes",
-              icon: "",
-              count: notes.length,
-            },
+            { id: 'papers', label: 'Papers', count: papers.length },
+            { id: 'textbooks', label: 'Textbooks', count: textbooks.length },
+            { id: 'notes', label: 'Study Notes', count: notes.length },
           ].map((tab) => (
             <button
               key={tab.id}
               onClick={() => setActiveTab(tab.id)}
               className={`px-6 py-3 font-medium transition-colors border-b-2 whitespace-nowrap ${
                 activeTab === tab.id
-                  ? "border-amber-600 text-amber-600 dark:text-amber-500"
-                  : "border-transparent text-muted-foreground hover:text-foreground"
+                  ? 'border-amber-600 text-amber-600 dark:text-amber-500'
+                  : 'border-transparent text-muted-foreground hover:text-foreground'
               }`}
             >
-              {tab.icon} {tab.label}{" "}
-              <span className="text-xs ml-2">({tab.count})</span>
+              {tab.label} <span className="text-xs ml-2">({tab.count})</span>
             </button>
           ))}
         </div>
+
         <div className="mb-8 relative">
-          <div className="flex justify-between items-center mb-2 gap-4">
-            {/* Search Bar */}
+          <div className="flex justify-between items-center mb-3 gap-4">
             <div className="relative w-full">
-              <SearchIcon className="absolute left-4 top-1/2 transform -translate-y-1/2 text-muted-foreground w-5 h-5" />
+              <SearchIcon className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground w-5 h-5" />
               <input
                 type="text"
-                placeholder="Search by title or description..."
+                placeholder="Search by title, subject, or description..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full pl-12 pr-4 py-2 border border-border rounded-lg bg-background text-muted-foreground focus:outline-none focus:ring-2 focus:ring-amber-500 placeholder:text-muted-foreground"
+                className="w-full pl-12 pr-4 py-2 border border-border rounded-lg bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-amber-500"
               />
             </div>
 
-            {/* Filter and View Toggle */}
-            <div className="flex gap-4">
-              <Button
-                onClick={() =>
-                  setActiveView(activeView === "list" ? "filter" : "list")
-                }
-                variant="outline"
-                className="text-muted-foreground hover:text-foreground"
-              >
-                {activeView === "list" ? <SlidersHorizontal /> : <X />}
-              </Button>
-            </div>
+            <Button
+              onClick={() => setShowFilters(!showFilters)}
+              variant="outline"
+              aria-label="Toggle filters"
+              className="text-muted-foreground hover:text-foreground"
+            >
+              {showFilters ? <X className="w-4 h-4" /> : <SlidersHorizontal className="w-4 h-4" />}
+            </Button>
           </div>
 
-          {/* Filters */}
-          {activeView === "filter" && (
-            <div className="bg-card border border-border rounded-lg p-6 absolute right-0 top-12">
-              <div className="grid grid-cols-1 md:grid-cols-1 gap-4">
-                {/* Grade Filter */}
+          {showFilters && (
+            <div className="bg-card border border-border rounded-lg p-6 mb-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-4">
                 <div>
-                  <label className="block text-sm font-medium mb-2">
-                    Grade
-                  </label>
+                  <label className="block text-sm font-medium mb-2">Grade</label>
                   <select
                     value={selectedGrade}
                     onChange={(e) => setSelectedGrade(e.target.value)}
-                    className="w-full px-4 py-2 border border-border rounded-lg bg-background focus:outline-none focus:ring-2 focus:ring-amber-500"
+                    className="w-full px-3 py-2 border border-border rounded-lg bg-background"
                   >
                     <option value="">All Grades</option>
                     {grades.map((grade) => (
@@ -388,16 +239,13 @@ export const Resources = () => {
                   </select>
                 </div>
 
-                {/* Subject Filter */}
                 <div>
-                  <label className="block text-sm font-medium mb-2">
-                    Subject
-                  </label>
+                  <label className="block text-sm font-medium mb-2">Subject</label>
                   <select
                     value={selectedSubject}
                     onChange={(e) => setSelectedSubject(e.target.value)}
                     disabled={!selectedGrade}
-                    className="w-full px-4 py-2 border border-border rounded-lg bg-background focus:outline-none focus:ring-2 focus:ring-amber-500 disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="w-full px-3 py-2 border border-border rounded-lg bg-background disabled:opacity-50"
                   >
                     <option value="">All Subjects</option>
                     {subjects.map((subject) => (
@@ -408,86 +256,79 @@ export const Resources = () => {
                   </select>
                 </div>
 
-                {/* Paper Type Filter */}
-                {activeTab === "papers" && (
-                  <div>
-                    <label className="block text-sm font-medium mb-2">
-                      Paper Type
-                    </label>
-                    <select
-                      value={selectedPaperType}
-                      onChange={(e) => setSelectedPaperType(e.target.value)}
-                      className="w-full px-4 py-2 border border-border rounded-lg bg-background focus:outline-none focus:ring-2 focus:ring-amber-500"
-                    >
-                      <option value="">All Types</option>
-                      {paperTypes.map((type) => (
-                        <option key={type.value} value={type.value}>
-                          {type.label}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
+                <div>
+                  <label className="block text-sm font-medium mb-2">Medium</label>
+                  <select
+                    value={selectedMedium}
+                    onChange={(e) => setSelectedMedium(e.target.value)}
+                    className="w-full px-3 py-2 border border-border rounded-lg bg-background"
+                  >
+                    <option value="">All Mediums</option>
+                    {MEDIUM_OPTIONS.map((m) => (
+                      <option key={m.value} value={m.value}>
+                        {m.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                {activeTab === 'papers' && (
+                  <>
+                    <div>
+                      <label className="block text-sm font-medium mb-2">Paper Type</label>
+                      <select
+                        value={selectedPaperType}
+                        onChange={(e) => setSelectedPaperType(e.target.value)}
+                        className="w-full px-3 py-2 border border-border rounded-lg bg-background"
+                      >
+                        <option value="">All Types</option>
+                        {PAPER_TYPES.map((type) => (
+                          <option key={type.value} value={type.value}>
+                            {type.label}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium mb-2">Exam Year</label>
+                      <input
+                        type="number"
+                        placeholder="e.g. 2024"
+                        value={selectedYear}
+                        onChange={(e) => setSelectedYear(e.target.value)}
+                        className="w-full px-3 py-2 border border-border rounded-lg bg-background"
+                      />
+                    </div>
+                  </>
                 )}
               </div>
             </div>
           )}
+
           <div className="flex items-center justify-between">
-            <div>
-              {selectedGrade || selectedSubject || selectedPaperType ? (
-                <div className="flex flex-wrap gap-2">
-                  {selectedGrade && (
-                    <Button
-                      onClick={() => setSelectedGrade("")}
-                      variant="outline"
-                      size="sm"
-                      className="flex items-center gap-2"
-                    >
-                      {getGradeName()}
-                      <X className="w-4 h-4" />
-                    </Button>
-                  )}
-                  {selectedSubject && (
-                    <Button
-                      onClick={() => setSelectedSubject("")}
-                      variant="outline"
-                      size="sm"
-                      className="flex items-center gap-2"
-                    >
-                      {getSubjectName()}
-                      <X className="w-4 h-4" />
-                    </Button>
-                  )}
-                  {selectedPaperType && (
-                    <Button
-                      onClick={() => setSelectedPaperType("")}
-                      variant="outline"
-                      size="sm"
-                      className="flex items-center gap-2"
-                    >
-                      {getPaperTypeName()}
-                      <X className="w-4 h-4" />
-                    </Button>
-                  )}
-                  <Button onClick={clearFilters} variant="outline" size="sm">
-                    Clear All
-                  </Button>
-                </div>
+            <div className="flex flex-wrap items-center gap-2">
+              {hasFilters ? (
+                <Button onClick={clearFilters} variant="outline" size="sm">
+                  Clear Filters
+                </Button>
               ) : (
-                <div className="text-muted-foreground">All Resources</div>
+                <span className="text-sm text-muted-foreground">All Resources</span>
               )}
             </div>
             <div className="flex gap-2">
               <Button
-                variant="outline"
+                variant={viewMode === 'grid' ? 'default' : 'outline'}
                 size="sm"
-                className="text-muted-foreground hover:text-foreground"
+                aria-label="Grid view"
+                onClick={() => setViewMode('grid')}
               >
                 <LayoutGrid className="w-4 h-4" />
               </Button>
               <Button
-                variant="outline"
+                variant={viewMode === 'list' ? 'default' : 'outline'}
                 size="sm"
-                className="text-muted-foreground hover:text-foreground"
+                aria-label="List view"
+                onClick={() => setViewMode('list')}
               >
                 <LayoutList className="w-4 h-4" />
               </Button>
@@ -495,69 +336,45 @@ export const Resources = () => {
           </div>
         </div>
 
-        {/* Loading State */}
         {loading && (
           <div className="text-center py-12">
             <p className="text-muted-foreground">Loading resources...</p>
           </div>
         )}
 
-        {/* Empty State */}
-        {!loading &&
-          ((activeTab === "papers" && filterDocuments(papers).length === 0) ||
-            (activeTab === "textbooks" &&
-              filterDocuments(textbooks).length === 0) ||
-            (activeTab === "notes" && filterDocuments(notes).length === 0)) && (
-            <div className="text-center py-12 bg-card border border-border rounded-lg">
-              <p className="text-lg font-medium mb-2">No resources found</p>
-              <p className="text-muted-foreground">
-                {searchQuery
-                  ? "Try adjusting your search or filters"
-                  : "Try adjusting your filters or check back later for new materials"}
-              </p>
-            </div>
-          )}
-
-        {/* Document Grid */}
-        {!loading && (
-          <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-4">
-            {activeTab === "papers" &&
-              filterDocuments(papers).map((paper) => (
-                <DocumentCard key={paper.id} item={paper} type="paper" />
-              ))}
-            {activeTab === "textbooks" &&
-              filterDocuments(textbooks).map((textbook) => (
-                <DocumentCard
-                  key={textbook.id}
-                  item={textbook}
-                  type="textbook"
-                />
-              ))}
-            {activeTab === "notes" &&
-              filterDocuments(notes).map((note) => (
-                <DocumentCard key={note.id} item={note} type="note" />
-              ))}
+        {!loading && currentItems.length === 0 && (
+          <div className="text-center py-12 bg-card border border-border rounded-lg">
+            <p className="text-lg font-medium mb-2">No resources found</p>
+            <p className="text-muted-foreground">
+              {searchQuery
+                ? 'Try adjusting your search or filters'
+                : 'Try adjusting your filters or check back later for new materials'}
+            </p>
           </div>
         )}
 
-        {/* Call to Action
-        <div className="mt-16 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-lg p-8 text-center">
-          <h3 className="text-2xl font-bold mb-3 text-amber-900 dark:text-amber-100">
-            Want to contribute?
-          </h3>
-          <p className="text-amber-800 dark:text-amber-200 mb-6">
-            Share your study materials and help other students succeed
-          </p>
-          <Button
-            onClick={() => (window.location.href = "/donate")}
-            className="bg-amber-600 hover:bg-amber-700 text-white"
+        {!loading && currentItems.length > 0 && (
+          <div
+            className={
+              viewMode === 'list'
+                ? 'flex flex-col gap-4'
+                : 'grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-4'
+            }
           >
-            📤 Upload Your Materials
-          </Button>
-        </div> */}
+            {currentItems.map((item) => (
+              <DocumentCard
+                key={item.id}
+                item={item}
+                type={activeTab}
+                layout={viewMode}
+                showPublicActions
+              />
+            ))}
+          </div>
+        )}
       </div>
     </div>
-  );
-};
+  )
+}
 
-export default Resources;
+export default Resources

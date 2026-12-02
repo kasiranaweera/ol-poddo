@@ -1,222 +1,202 @@
 /**
  * Common HTTP Clients for API requests
- * Provides both authenticated (privateClient) and unauthenticated (publicClient) HTTP clients
+ * Provides authenticated (privateClient) and unauthenticated (publicClient) fetch clients
+ * with standardized error extraction and automatic 401 token refresh.
  */
 
-// Determine API URL based on environment
-const API_BASE_URL = (() => {
-  // Development: use VITE_API_URL
-  if (import.meta.env.DEV && import.meta.env.VITE_API_URL) {
-    return import.meta.env.VITE_API_URL
+export const API_BASE_URL = (() => {
+  if (import.meta.env.DEV) {
+    return import.meta.env.VITE_API_URL || 'http://localhost:8000/api'
   }
-  // Production: use VITE_API_URL_PROD
-  if (import.meta.env.VITE_API_URL_PROD) {
-    return import.meta.env.VITE_API_URL_PROD
-  }
-  // Fallback
-  return 'https://ol-poddo-backend.vercel.app/api'
+  return (
+    import.meta.env.VITE_API_URL_PROD ||
+    import.meta.env.VITE_API_URL ||
+    'https://ol-poddo-backend.vercel.app/api'
+  )
 })()
 
-console.log('[API] Base URL:', API_BASE_URL, 'Environment:', import.meta.env.MODE)
+export class HttpError extends Error {
+  constructor(message, status, data = null) {
+    super(message)
+    this.name = 'HttpError'
+    this.status = status
+    this.data = data
+  }
+}
 
-/**
- * Extract error message from response
- */
 function extractErrorMessage(data) {
+  if (!data) return 'An error occurred'
+  if (typeof data === 'string') return data
   if (data.detail) {
     if (typeof data.detail === 'string') {
       return data.detail
-    } else if (Array.isArray(data.detail)) {
-      return data.detail.map(err => {
-        if (typeof err === 'object' && err.msg) {
-          return `${err.loc?.join('.')?.[1] || ''}: ${err.msg}`.trim()
-        }
-        return 'Validation error'
-      }).join('; ')
-    } else if (typeof data.detail === 'object' && data.detail.msg) {
+    }
+    if (Array.isArray(data.detail)) {
+      return data.detail
+        .map((err) => {
+          if (typeof err === 'object' && err.msg) {
+            const field = Array.isArray(err.loc) ? err.loc[err.loc.length - 1] : ''
+            return field ? `${field}: ${err.msg}` : err.msg
+          }
+          return 'Validation error'
+        })
+        .join('; ')
+    }
+    if (typeof data.detail === 'object' && data.detail.msg) {
       return data.detail.msg
     }
-  } else if (data.message) {
-    return data.message
   }
+  if (data.message) return data.message
   return 'An error occurred'
 }
 
-/**
- * Private Client - For authenticated requests
- */
+async function parseResponseBody(response) {
+  if (response.status === 204 || response.status === 205) {
+    return null
+  }
+  const text = await response.text()
+  if (!text) return null
+  try {
+    return JSON.parse(text)
+  } catch {
+    return { detail: text }
+  }
+}
+
 class PrivateClient {
   constructor(baseURL = API_BASE_URL) {
     this.baseURL = baseURL
+    this._refreshPromise = null
   }
 
-  /**
-   * Get access token from localStorage
-   */
   getAccessToken() {
     return localStorage.getItem('accessToken')
   }
 
-  /**
-   * Get stored refresh token from localStorage
-   */
   getRefreshToken() {
     return localStorage.getItem('refreshToken')
   }
 
-  /**
-   * Store tokens in localStorage
-   */
   setTokens(accessToken, refreshToken) {
     localStorage.setItem('accessToken', accessToken)
     localStorage.setItem('refreshToken', refreshToken)
   }
 
-  /**
-   * Clear tokens from localStorage
-   */
   clearTokens() {
     localStorage.removeItem('accessToken')
     localStorage.removeItem('refreshToken')
     localStorage.removeItem('user')
   }
 
-  /**
-   * Generic request method with authentication
-   */
-  async request(endpoint, options = {}) {
-    const url = `${this.baseURL}${endpoint}`
-    const headers = {
-      ...options.headers,
-    }
+  async _tryRefreshToken() {
+    const refreshToken = this.getRefreshToken()
+    if (!refreshToken) return false
 
-    // Only set Content-Type if body is not FormData
+    if (!this._refreshPromise) {
+      this._refreshPromise = (async () => {
+        try {
+          const response = await fetch(`${this.baseURL}/auth/refresh`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ refresh_token: refreshToken }),
+          })
+          if (!response.ok) {
+            this.clearTokens()
+            return false
+          }
+          const data = await parseResponseBody(response)
+          if (data?.access_token && data?.refresh_token) {
+            this.setTokens(data.access_token, data.refresh_token)
+            if (data.user) {
+              localStorage.setItem('user', JSON.stringify(data.user))
+            }
+            return true
+          }
+          this.clearTokens()
+          return false
+        } catch {
+          this.clearTokens()
+          return false
+        } finally {
+          this._refreshPromise = null
+        }
+      })()
+    }
+    return this._refreshPromise
+  }
+
+  async request(endpoint, options = {}, _retried = false) {
+    const url = `${this.baseURL}${endpoint}`
+    const headers = { ...options.headers }
+
     if (!(options.body instanceof FormData)) {
       headers['Content-Type'] = 'application/json'
     }
 
-    // Add authorization header
     const token = this.getAccessToken()
     if (token) {
       headers['Authorization'] = `Bearer ${token}`
-      console.debug(`[API] Auth token found for request to ${endpoint}`)
-    } else {
-      console.warn(`[API] No auth token found for request to ${endpoint}`)
     }
 
-    console.debug(`[API] ${options.method || 'GET'} ${url}`)
-
     try {
-      const response = await fetch(url, {
-        ...options,
-        headers,
-      })
+      const response = await fetch(url, { ...options, headers })
 
-      let data = null
-      
-      // Try to parse response as JSON
-      try {
-        data = await response.json()
-      } catch (parseError) {
-        // If JSON parsing fails, use response text
-        console.warn(`Failed to parse JSON response for ${endpoint}:`, parseError)
-        data = { detail: await response.text() || 'Unknown error' }
+      if (response.status === 401 && !_retried && this.getRefreshToken()) {
+        const refreshed = await this._tryRefreshToken()
+        if (refreshed) {
+          return this.request(endpoint, options, true)
+        }
       }
 
+      const data = await parseResponseBody(response)
       if (!response.ok) {
-        const errorMessage = extractErrorMessage(data)
-        console.error(`[API] Error [${endpoint}] (${response.status}):`, errorMessage)
-        throw new Error(errorMessage)
+        throw new HttpError(extractErrorMessage(data), response.status, data)
       }
-
-      console.debug(`[API] Success [${endpoint}] (${response.status})`)
       return data
     } catch (error) {
-      // Handle network errors
       if (error instanceof TypeError && error.message === 'Failed to fetch') {
-        console.error(`[API] Network Error [${endpoint}]: Failed to fetch - check CORS and server availability`)
-        throw new Error('Network error: Unable to reach the server. Please check your internet connection and ensure the server is running.')
+        throw new HttpError(
+          'Network error: Unable to reach the server. Please check your connection.',
+          0
+        )
       }
-      console.error(`[API] Error [${endpoint}]:`, error.message)
       throw error
     }
   }
 
-  /**
-   * GET request
-   */
   get(endpoint, options = {}) {
-    return this.request(endpoint, {
-      ...options,
-      method: 'GET',
-    })
+    return this.request(endpoint, { ...options, method: 'GET' })
   }
 
-  /**
-   * POST request
-   */
   post(endpoint, body, options = {}) {
-    // Handle FormData (for file uploads)
-    let requestBody = body
-    if (!(body instanceof FormData)) {
-      requestBody = JSON.stringify(body)
-    }
-    
-    return this.request(endpoint, {
-      ...options,
-      method: 'POST',
-      body: requestBody,
-    })
+    const requestBody = body instanceof FormData ? body : JSON.stringify(body)
+    return this.request(endpoint, { ...options, method: 'POST', body: requestBody })
   }
 
-  /**
-   * PUT request
-   */
   put(endpoint, body, options = {}) {
-    return this.request(endpoint, {
-      ...options,
-      method: 'PUT',
-      body: JSON.stringify(body),
-    })
+    const requestBody = body instanceof FormData ? body : JSON.stringify(body)
+    return this.request(endpoint, { ...options, method: 'PUT', body: requestBody })
   }
 
-  /**
-   * DELETE request
-   */
   delete(endpoint, options = {}) {
-    return this.request(endpoint, {
-      ...options,
-      method: 'DELETE',
-    })
+    return this.request(endpoint, { ...options, method: 'DELETE' })
   }
 
-  /**
-   * Check if user is authenticated
-   */
   isAuthenticated() {
     return !!this.getAccessToken()
   }
 
-  /**
-   * Get stored user data
-   */
   getStoredUser() {
     const user = localStorage.getItem('user')
     return user ? JSON.parse(user) : null
   }
 }
 
-/**
- * Public Client - For unauthenticated requests
- */
 class PublicClient {
   constructor(baseURL = API_BASE_URL) {
     this.baseURL = baseURL
   }
 
-  /**
-   * Generic request method
-   */
   async request(endpoint, options = {}) {
     const url = `${this.baseURL}${endpoint}`
     const headers = {
@@ -225,37 +205,27 @@ class PublicClient {
     }
 
     try {
-      const response = await fetch(url, {
-        ...options,
-        headers,
-      })
-
-      const data = await response.json()
-
+      const response = await fetch(url, { ...options, headers })
+      const data = await parseResponseBody(response)
       if (!response.ok) {
-        throw new Error(extractErrorMessage(data))
+        throw new HttpError(extractErrorMessage(data), response.status, data)
       }
-
       return data
     } catch (error) {
-      console.error(`API Error [${endpoint}]:`, error)
+      if (error instanceof TypeError && error.message === 'Failed to fetch') {
+        throw new HttpError(
+          'Network error: Unable to reach the server. Please check your connection.',
+          0
+        )
+      }
       throw error
     }
   }
 
-  /**
-   * GET request
-   */
   get(endpoint, options = {}) {
-    return this.request(endpoint, {
-      ...options,
-      method: 'GET',
-    })
+    return this.request(endpoint, { ...options, method: 'GET' })
   }
 
-  /**
-   * POST request
-   */
   post(endpoint, body, options = {}) {
     return this.request(endpoint, {
       ...options,
@@ -264,9 +234,6 @@ class PublicClient {
     })
   }
 
-  /**
-   * PUT request
-   */
   put(endpoint, body, options = {}) {
     return this.request(endpoint, {
       ...options,
@@ -275,18 +242,11 @@ class PublicClient {
     })
   }
 
-  /**
-   * DELETE request
-   */
   delete(endpoint, options = {}) {
-    return this.request(endpoint, {
-      ...options,
-      method: 'DELETE',
-    })
+    return this.request(endpoint, { ...options, method: 'DELETE' })
   }
 }
 
-// Create singleton instances
 export const privateClient = new PrivateClient()
 export const publicClient = new PublicClient()
 

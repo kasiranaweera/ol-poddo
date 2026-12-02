@@ -34,10 +34,10 @@ export default function ForgotPasswordPage() {
   const { loading, error, clearError, forgotPassword, resetPassword } = useAuth()
   const [formError, setFormError] = useState('')
   const [success, setSuccess] = useState('')
-  
+
   const [emailForm, setEmailForm] = useState({ email: '' })
   const [resetForm, setResetForm] = useState({
-    email: '',
+    token: '',
     newPassword: '',
     confirmPassword: '',
   })
@@ -73,12 +73,11 @@ export default function ForgotPasswordPage() {
 
     const result = await forgotPassword(emailForm.email)
     if (result.success) {
-      setSuccess(result.message || 'If an account exists with this email, you will receive password reset instructions')
-      setResetForm((prev) => ({ ...prev, email: emailForm.email }))
-      setTimeout(() => {
-        setStep('reset')
-        setSuccess('')
-      }, 2000)
+      setSuccess(
+        result.message ||
+          'If an account exists with this email, check your inbox for the reset link or paste your reset token below.'
+      )
+      setStep('reset')
     } else {
       setFormError(result.error)
     }
@@ -88,12 +87,12 @@ export default function ForgotPasswordPage() {
     e.preventDefault()
     setFormError('')
 
-    if (!resetForm.newPassword) {
-      setFormError('New password is required')
+    if (!resetForm.token.trim()) {
+      setFormError('Reset token is required (check your password reset email)')
       return
     }
 
-    if (resetForm.newPassword.length < 8) {
+    if (!resetForm.newPassword || resetForm.newPassword.length < 8) {
       setFormError('Password must be at least 8 characters')
       return
     }
@@ -103,12 +102,12 @@ export default function ForgotPasswordPage() {
       return
     }
 
-    const result = await resetPassword(resetForm.email, resetForm.newPassword)
+    const result = await resetPassword(resetForm.token.trim(), resetForm.newPassword)
     if (result.success) {
       setSuccess(result.message || 'Password reset successfully! Redirecting to login...')
       setTimeout(() => {
         navigate('/login')
-      }, 2000)
+      }, 1500)
     } else {
       setFormError(result.error)
     }
@@ -116,14 +115,16 @@ export default function ForgotPasswordPage() {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100 dark:from-neutral-950 dark:to-neutral-900 flex items-center justify-center p-4">
-      <Card className="w-full max-w-xl absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2">
+      <Card className="w-full max-w-xl">
         <div className="p-8">
           <div className="text-center mb-8">
             <h1 className="text-3xl font-bold bg-gradient-to-r from-amber-500 to-amber-500 bg-clip-text text-transparent">
               Reset Password
             </h1>
             <p className="text-muted-foreground">
-              {step === 'email' ? 'Enter your email to receive reset instructions' : 'Enter your new password'}
+              {step === 'email'
+                ? 'Enter your email to receive reset instructions'
+                : 'Use the link in your email or enter your reset token'}
             </p>
           </div>
 
@@ -169,10 +170,14 @@ export default function ForgotPasswordPage() {
           {step === 'reset' && (
             <form onSubmit={handleResetSubmit} className="space-y-4">
               <Input
-                label="Email"
-                type="email"
-                value={resetForm.email}
-                disabled
+                label="Reset Token"
+                type="text"
+                name="token"
+                value={resetForm.token}
+                onChange={handleResetChange}
+                placeholder="Paste reset token from your email"
+                disabled={loading}
+                required
               />
               <Input
                 label="New Password"
@@ -180,7 +185,7 @@ export default function ForgotPasswordPage() {
                 name="newPassword"
                 value={resetForm.newPassword}
                 onChange={handleResetChange}
-                placeholder="Enter new password (min 8 chars)"
+                placeholder="Min 8 chars, uppercase, number, symbol"
                 disabled={loading}
                 required
               />
@@ -207,7 +212,7 @@ export default function ForgotPasswordPage() {
             </form>
           )}
 
-          <div className="flex items-center gap-2 mt-6 pt-6 border-t border-slate-200 dark:border-slate-700">
+          <div className="flex items-center justify-between gap-2 mt-6 pt-6 border-t border-slate-200 dark:border-slate-700">
             <Link
               to="/login"
               className="flex items-center gap-1 text-muted-foreground font-medium"
@@ -215,6 +220,15 @@ export default function ForgotPasswordPage() {
               <ArrowLeft className="w-4 h-4" />
               Back to Login
             </Link>
+            {step === 'reset' && (
+              <button
+                type="button"
+                onClick={() => setStep('email')}
+                className="text-sm text-amber-600 hover:underline"
+              >
+                Use another email
+              </button>
+            )}
           </div>
         </div>
       </Card>

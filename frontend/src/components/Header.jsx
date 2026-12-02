@@ -1,5 +1,5 @@
-import React, { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import React, { useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
 import {
   Flame,
   Folder,
@@ -13,164 +13,76 @@ import {
   Sun,
   User,
   X,
-} from "lucide-react";
-import * as HoverCard from "@radix-ui/react-hover-card";
-import { NavigationMenu } from "./common/NavigationMenu";
-import { useTheme } from "../context/ThemeContext";
-import { useAuth } from "../context/AuthContext";
-import { useLanguage } from "../context/LanguageContext";
-import { Button } from "./common/Button";
-import { cn } from "../utils/cn";
-import Logo from "./Logo";
-import Knowingz from "../assets/knowingz.png";
+} from 'lucide-react'
+import * as HoverCard from '@radix-ui/react-hover-card'
+import { NavigationMenu } from './common/NavigationMenu'
+import { useTheme } from '../context/ThemeContext'
+import { useAuth } from '../context/AuthContext'
+import { useLanguage } from '../context/LanguageContext'
+import { Button } from './common/Button'
+import Logo from './Logo'
+import Knowingz from '../assets/knowingz.png'
 
 export const Header = () => {
-  const { isDark, toggleTheme } = useTheme();
-  const { user, logout } = useAuth();
-  const { language, toggleLanguage } = useLanguage();
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [profileMenuOpen, setProfileMenuOpen] = useState(false);
-  const [openNavMenu, setOpenNavMenu] = useState(true);
+  const { isDark, toggleTheme } = useTheme()
+  const { user, logout } = useAuth()
+  const { language, toggleLanguage } = useLanguage()
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
+  const [profileMenuOpen, setProfileMenuOpen] = useState(false)
 
-  const navigate = useNavigate();
+  const navigate = useNavigate()
 
-  const handleLogout = () => {
-    logout();
-    navigate("/");
-    window.location.reload();
-  };
-
-  const subjects = [
-    {
-      id: "sinh",
-      name: "Sinhala",
-      slug: "sinhala",
-      resources: {
-        pastPapers: [
-          { label: "Sinhala Past Paper 2024", href: "#" },
-          { label: "Sinhala Past Paper 2023", href: "#" },
-        ],
-        textbooks: [{ label: "Sinhala Textbook Grade 11", href: "#" }],
-        notes: [{ label: "Sinhala Revision Notes - Essay", href: "#" }],
-      },
-    },
-    {
-      id: "eng",
-      name: "English",
-      slug: "english",
-      resources: {
-        pastPapers: [{ label: "English Past Paper 2024", href: "#" }],
-        textbooks: [{ label: "English Textbook", href: "#" }],
-        notes: [{ label: "English Revision Notes", href: "#" }],
-      },
-    },
-    {
-      id: "math",
-      name: "Mathematics",
-      slug: "math",
-      resources: {
-        pastPapers: [{ label: "Math Past Paper 2024", href: "#" }],
-        textbooks: [{ label: "Mathematics Textbook", href: "#" }],
-        notes: [{ label: "Math Formula Sheet", href: "#" }],
-      },
-    },
-  ];
-
-  const resourceTypes = [
-    {
-      key: "pastPapers",
-      title: "Past Papers",
-      description: "Official past papers with marking schemes.",
-      examples: [{ label: "Sample past paper", href: "#" }],
-    },
-    {
-      key: "textbooks",
-      title: "Textbooks",
-      description: "Curated textbooks and references.",
-      examples: [{ label: "Sample textbook", href: "#" }],
-    },
-    {
-      key: "notes",
-      title: "Revision Notes",
-      description: "Exam-focused revision notes and guides.",
-      examples: [{ label: "Sample notes", href: "#" }],
-    },
-  ];
+  const handleLogout = async (e) => {
+    e?.preventDefault()
+    setProfileMenuOpen(false)
+    setMobileMenuOpen(false)
+    await logout()
+    navigate('/login')
+  }
 
   return (
     <header className="sticky top-0 z-50 w-full border-b border-border/40 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
       <div className="mx-auto px-4 h-16 flex items-center justify-between">
         {/* Logo */}
-        <div className="flex gap-4">
+        <Link to="/" className="flex gap-4 items-center">
           <div className="flex gap-1 items-center">
             <img src={Knowingz} alt="Knowingz Logo" className="h-8 w-auto" />
             <p className="font-klarissa text-3xl hidden xl:block">KnowingZ</p>
           </div>
-
-          {/* <img src={Knowingz} alt="Knowingz Logo" className="h-8 w-auto" /> */}
-          <div className="border-x-2 border-border" />
-          <Logo height={36} width={"auto"} />
-          
-        </div>
+          <div className="border-x-2 border-border h-6" />
+          <Logo height={36} width="auto" />
+        </Link>
 
         {/* Desktop Navigation */}
         <nav className="hidden lg:flex items-center gap-8">
-          <Link
-            to="/"
-            className="font-medium transition-colors hover:text-primary"
-          >
-            {language === "si" ? (
-              <span
-                className=""
-                style={{
-                  fontFamily: '"Noto Serif Sinhala", serif',
-                  fontWeight: 600,
-                }}
-              >
+          <Link to="/" className="font-medium transition-colors hover:text-primary">
+            {language === 'si' ? (
+              <span style={{ fontFamily: '"Noto Serif Sinhala", serif', fontWeight: 600 }}>
                 මුල් පිටුව
               </span>
             ) : (
-              "Home"
+              'Home'
             )}
           </Link>
-          <Link
-            to="/about"
-            className="font-medium transition-colors hover:text-primary"
-          >
-            {language === "si" ? (
-              <span
-                className=""
-                style={{
-                  fontFamily: '"Noto Serif Sinhala", serif',
-                  fontWeight: 600,
-                }}
-              >
+          <Link to="/about" className="font-medium transition-colors hover:text-primary">
+            {language === 'si' ? (
+              <span style={{ fontFamily: '"Noto Serif Sinhala", serif', fontWeight: 600 }}>
                 අපි ගැන
               </span>
             ) : (
-              "About"
+              'About'
             )}
           </Link>
 
-          {/* Resources with hover card (desktop only) */}
           <HoverCard.Root>
             <HoverCard.Trigger asChild>
-              <Link
-                to="/resources"
-                className="font-medium transition-colors hover:text-primary"
-              >
-                {language === "si" ? (
-                  <span
-                    className=""
-                    style={{
-                      fontFamily: '"Noto Serif Sinhala", serif',
-                      fontWeight: 600,
-                    }}
-                  >
+              <Link to="/resources" className="font-medium transition-colors hover:text-primary">
+                {language === 'si' ? (
+                  <span style={{ fontFamily: '"Noto Serif Sinhala", serif', fontWeight: 600 }}>
                     සම්පත්
                   </span>
                 ) : (
-                  "Resources"
+                  'Resources'
                 )}
               </Link>
             </HoverCard.Trigger>
@@ -184,59 +96,71 @@ export const Header = () => {
                 <NavigationMenu
                   subjects={[
                     {
-                      id: "math",
-                      name: "Mathematics",
-                      slug: "math",
+                      id: 'math',
+                      name: 'Mathematics',
+                      slug: 'math',
                       resources: {
                         pastPapers: [
-                          { label: "Math Past Paper 2024", href: "#" },
+                          { label: 'Math Past Papers', href: '/resources?tab=papers&subject=Mathematics' },
                         ],
-                        textbooks: [{ label: "Math Textbook", href: "#" }],
-                        notes: [{ label: "Math Notes", href: "#" }],
+                        textbooks: [
+                          { label: 'Math Textbooks', href: '/resources?tab=textbooks&subject=Mathematics' },
+                        ],
+                        notes: [
+                          { label: 'Math Notes', href: '/resources?tab=notes&subject=Mathematics' },
+                        ],
                       },
                     },
                     {
-                      id: "sinh",
-                      name: "Sinhala",
-                      slug: "sinhala",
+                      id: 'sci',
+                      name: 'Science',
+                      slug: 'science',
                       resources: {
                         pastPapers: [
-                          { label: "Sinhala Past Paper 2024", href: "#" },
+                          { label: 'Science Past Papers', href: '/resources?tab=papers&subject=Science' },
                         ],
-                        textbooks: [{ label: "Sinhala Textbook", href: "#" }],
-                        notes: [{ label: "Sinhala Notes", href: "#" }],
+                        textbooks: [
+                          { label: 'Science Textbooks', href: '/resources?tab=textbooks&subject=Science' },
+                        ],
+                        notes: [
+                          { label: 'Science Notes', href: '/resources?tab=notes&subject=Science' },
+                        ],
                       },
                     },
                     {
-                      id: "eng",
-                      name: "English",
-                      slug: "english",
+                      id: 'eng',
+                      name: 'English',
+                      slug: 'english',
                       resources: {
                         pastPapers: [
-                          { label: "English Past Paper 2024", href: "#" },
+                          { label: 'English Past Papers', href: '/resources?tab=papers&subject=English' },
                         ],
-                        textbooks: [{ label: "English Textbook", href: "#" }],
-                        notes: [{ label: "English Notes", href: "#" }],
+                        textbooks: [
+                          { label: 'English Textbooks', href: '/resources?tab=textbooks&subject=English' },
+                        ],
+                        notes: [
+                          { label: 'English Notes', href: '/resources?tab=notes&subject=English' },
+                        ],
                       },
                     },
                   ]}
                   resourceTypes={[
                     {
-                      key: "pastPapers",
-                      title: "Past Papers",
-                      description: "Official past papers with marking schemes.",
+                      key: 'pastPapers',
+                      title: 'Past Papers',
+                      description: 'Official past papers with marking schemes.',
                       examples: [],
                     },
                     {
-                      key: "textbooks",
-                      title: "Textbooks",
-                      description: "Curated textbooks and references.",
+                      key: 'textbooks',
+                      title: 'Textbooks',
+                      description: 'Curated textbooks and references.',
                       examples: [],
                     },
                     {
-                      key: "notes",
-                      title: "Revision Notes",
-                      description: "Exam-focused revision notes and guides.",
+                      key: 'notes',
+                      title: 'Revision Notes',
+                      description: 'Exam-focused revision notes and guides.',
                       examples: [],
                     },
                   ]}
@@ -244,29 +168,20 @@ export const Header = () => {
               </HoverCard.Content>
             </HoverCard.Portal>
           </HoverCard.Root>
-          <Link
-            to="/donate"
-            className="font-medium transition-colors hover:text-primary"
-          >
-            {language === "si" ? (
-              <span
-                className=""
-                style={{
-                  fontFamily: '"Noto Serif Sinhala", serif',
-                  fontWeight: 600,
-                }}
-              >
+
+          <Link to="/donate" className="font-medium transition-colors hover:text-primary">
+            {language === 'si' ? (
+              <span style={{ fontFamily: '"Noto Serif Sinhala", serif', fontWeight: 600 }}>
                 පරිත්‍යාග
               </span>
             ) : (
-              "Donate"
+              'Donate'
             )}
           </Link>
         </nav>
 
-        {/* Right Section: Theme, Auth, etc */}
+        {/* Right Section */}
         <div className="flex items-center gap-3">
-          {/* Theme Toggle */}
           <Button
             variant="ghost"
             size="icon"
@@ -277,7 +192,6 @@ export const Header = () => {
             {isDark ? <Sun size={20} /> : <Moon size={20} />}
           </Button>
 
-          {/* Language Toggle */}
           <Button
             variant="ghost"
             size="icon"
@@ -285,58 +199,50 @@ export const Header = () => {
             className="rounded-full border border-border"
             aria-label="Toggle language"
           >
-            <span className="text-sm font-semibold">
-              {language === "en" ? "SI" : "EN"}
-            </span>
+            <span className="text-sm font-semibold">{language === 'en' ? 'SI' : 'EN'}</span>
           </Button>
 
-          {/* Mobile Menu Toggle */}
           <Button
             variant="ghost"
             size="icon"
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
             className="rounded-full border border-border lg:hidden"
+            aria-label="Toggle menu"
           >
             {mobileMenuOpen ? <X /> : <Menu />}
           </Button>
 
-          {mobileMenuOpen}
-          {/* Auth Section */}
           {!user ? (
             <div className="lg:flex items-center gap-2 hidden">
-              <Button
-                variant="ghost"
-                className="hidden sm:inline-flex border border-border"
-              >
+              <Button asChild variant="ghost" className="hidden sm:inline-flex border border-border">
                 <Link to="/login">Login</Link>
               </Button>
-              <Button variant="default" className="hidden sm:inline-flex">
+              <Button asChild variant="default" className="hidden sm:inline-flex">
                 <Link to="/register" className="text-white">
                   Sign Up
                 </Link>
               </Button>
             </div>
           ) : (
-            <Link onClick={() => setProfileMenuOpen(!profileMenuOpen)}>
-              <div className="w-8 h-8 rounded-full bg-teal-500 flex items-center justify-center text-white text-sm font-semibold">
-                {user.username?.charAt(0).toUpperCase()}
-              </div>
-            </Link>
+            <button
+              type="button"
+              onClick={() => setProfileMenuOpen(!profileMenuOpen)}
+              aria-label="Account menu"
+              className="w-8 h-8 rounded-full bg-teal-500 flex items-center justify-center text-white text-sm font-semibold"
+            >
+              {user.username?.charAt(0).toUpperCase()}
+            </button>
           )}
-
-          
         </div>
       </div>
 
       {/* Profile Menu */}
-      {profileMenuOpen && (
-        <div className="border mx-4 absolute border-border right-0 rounded-lg w-4/12 md:w-4/12 xl:w-3/12 2xl:w-2/12 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60r ">
-          <nav className="container mx-auto px-4 py-4 flex flex-col gap-4 ">
+      {profileMenuOpen && user && (
+        <div className="border mx-4 absolute border-border right-0 rounded-lg w-60 bg-background/95 backdrop-blur">
+          <nav className="container mx-auto px-4 py-4 flex flex-col gap-4">
             <div className="flex flex-col">
               <span className="text-sm font-medium">{user.username}</span>
-              <span className="text-xs font-medium text-muted-foreground">
-                {user.email}
-              </span>
+              <span className="text-xs font-medium text-muted-foreground">{user.email}</span>
             </div>
             <div className="border-t border-border" />
             <Link
@@ -346,7 +252,7 @@ export const Header = () => {
             >
               <div className="flex items-center gap-2">
                 <FolderOpen className="inline w-4" />
-                <span className="">Documents</span>
+                <span>Documents</span>
               </div>
             </Link>
             <Link
@@ -356,28 +262,27 @@ export const Header = () => {
             >
               <div className="flex items-center gap-2">
                 <User className="inline w-4" />
-                <span className="">Account</span>
+                <span>Account</span>
               </div>
             </Link>
-
-            <Link
-              to="/login"
-              className="text-sm font-medium transition-colors hover:text-primary"
+            <button
+              type="button"
+              className="text-left text-sm font-medium transition-colors hover:text-primary"
               onClick={handleLogout}
             >
               <div className="flex items-center gap-2">
                 <LogOut className="inline w-4" />
-                <span className="">Logout</span>
+                <span>Logout</span>
               </div>
-            </Link>
+            </button>
           </nav>
         </div>
       )}
 
       {/* Mobile Menu */}
       {mobileMenuOpen && (
-        <div className="lg:hidden border mx-4 absolute border-border right-0 rounded-lg w-3/12 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60r ">
-          <nav className="container mx-auto px-4 py-4 flex flex-col gap-4 ">
+        <div className="lg:hidden border mx-4 absolute border-border right-0 rounded-lg w-56 bg-background/95 backdrop-blur">
+          <nav className="container mx-auto px-4 py-4 flex flex-col gap-4">
             <Link
               to="/"
               className="text-sm font-medium transition-colors hover:text-primary"
@@ -385,7 +290,7 @@ export const Header = () => {
             >
               <div className="flex items-center gap-2">
                 <Home className="inline w-4" />
-                <span className="">Home</span>
+                <span>Home</span>
               </div>
             </Link>
             <Link
@@ -395,7 +300,7 @@ export const Header = () => {
             >
               <div className="flex items-center gap-2">
                 <Info className="inline w-4" />
-                <span className="">About Us</span>
+                <span>About Us</span>
               </div>
             </Link>
             <Link
@@ -405,7 +310,7 @@ export const Header = () => {
             >
               <div className="flex items-center gap-2">
                 <Folder className="inline w-4" />
-                <span className="">Resorces</span>
+                <span>Resources</span>
               </div>
             </Link>
             <Link
@@ -415,23 +320,58 @@ export const Header = () => {
             >
               <div className="flex items-center gap-2">
                 <Flame className="inline w-4" />
-                <span className="">Donate</span>
+                <span>Donate</span>
               </div>
             </Link>
             <div className="border-t border-border" />
-            <Link
-              to="/login"
-              className="text-sm font-medium transition-colors hover:text-primary"
-              onClick={() => setMobileMenuOpen(false)}
-            >
-              <div className="flex items-center gap-2">
-                <Key className="inline w-4" />
-                <span className="">Login</span>
-              </div>
-            </Link>
+            {user ? (
+              <>
+                <Link
+                  to="/documents"
+                  className="text-sm font-medium transition-colors hover:text-primary"
+                  onClick={() => setMobileMenuOpen(false)}
+                >
+                  <div className="flex items-center gap-2">
+                    <FolderOpen className="inline w-4" />
+                    <span>Documents</span>
+                  </div>
+                </Link>
+                <Link
+                  to="/account"
+                  className="text-sm font-medium transition-colors hover:text-primary"
+                  onClick={() => setMobileMenuOpen(false)}
+                >
+                  <div className="flex items-center gap-2">
+                    <User className="inline w-4" />
+                    <span>Account</span>
+                  </div>
+                </Link>
+                <button
+                  type="button"
+                  className="text-left text-sm font-medium transition-colors hover:text-primary"
+                  onClick={handleLogout}
+                >
+                  <div className="flex items-center gap-2">
+                    <LogOut className="inline w-4" />
+                    <span>Logout</span>
+                  </div>
+                </button>
+              </>
+            ) : (
+              <Link
+                to="/login"
+                className="text-sm font-medium transition-colors hover:text-primary"
+                onClick={() => setMobileMenuOpen(false)}
+              >
+                <div className="flex items-center gap-2">
+                  <Key className="inline w-4" />
+                  <span>Login</span>
+                </div>
+              </Link>
+            )}
           </nav>
         </div>
       )}
     </header>
-  );
-};
+  )
+}

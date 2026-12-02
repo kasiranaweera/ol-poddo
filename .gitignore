@@ -18,7 +18,10 @@ backend/keys/*-key.json
 backend/.env
 backend/.env.local
 backend/.env.*.local
+frontend/.env.local
+frontend/.env.*.local
 .env
+!*.env.example
 
 # Python
 __pycache__/
@@ -68,9 +71,10 @@ venv.bak/
 ol_poddo.db
 backend/ol_poddo.db
 
-# Logs
+# Logs & Caches
 *.log
 logs/
+.pytest_cache/
 
 # Node (for frontend)
 node_modules/

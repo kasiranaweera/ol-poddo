@@ -153,12 +153,12 @@ export const AuthProvider = ({ children }) => {
   }
 
   // Reset password
-  const resetPassword = async (email, newPassword) => {
+  const resetPassword = async (token, newPassword) => {
     try {
       setLoading(true)
       setError('')
 
-      const response = await authAPI.resetPassword(email, newPassword)
+      const response = await authAPI.resetPassword(token, newPassword)
 
       return {
         success: true,
@@ -273,8 +273,13 @@ export const AuthProvider = ({ children }) => {
     }
   }
 
+  const isAdminOrManager = Boolean(
+    user?.is_admin || user?.role === 'admin' || user?.role === 'content_manager'
+  )
+
   const value = {
     user,
+    isAdminOrManager,
     loading,
     error,
     isVerifying,
